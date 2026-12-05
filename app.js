@@ -225,13 +225,66 @@
   }
   function restoreAll() { edges.forEach(function (e) { e.status = 'ok'; }); say('All pipes restored.'); render(); }
 
+
+  /* ---------- critical pipe finder ---------- */
+  function findCritical() {
+    var baseCut = analyse().aff.length, res = [];
+    edges.forEach(function (e) {
+      if (e.status !== 'ok') return;
+      e.status = 'blocked';
+      var A = analyse();
+      res.push({ e: e, cut: A.aff.length - baseCut, rer: A.rerCount });
+      e.status = 'ok';
+    });
+    if (!res.length) { say('No working pipes to test.'); render(); return; }
+    res.sort(function (x, y) { return y.cut - x.cut || y.rer - x.rer; });
+    var top = res[0];
+    sel = { k: 'e', id: top.e.id };
+    if (top.cut === 0) {
+      say('Resilient: no single pipe failure cuts anyone off. Busiest pipe: ' + N(top.e.a).name + ' \u2194 ' + N(top.e.b).name + ' (' + top.rer + ' stops reroute if it fails).');
+    } else {
+      res.slice(0, 3).forEach(function (r, i) {
+        if (r.cut > 0) say((i === 0 ? 'Most critical pipe: ' : 'Also risky: ') + N(r.e.a).name + ' \u2194 ' + N(r.e.b).name + ' (cuts off ' + r.cut + ' stop' + (r.cut > 1 ? 's' : '') + ').');
+      });
+    }
+    render();
+  }
+
+  /* ---------- disaster scenarios ---------- */
+  var SCN = {
+    flood: { name: 'Monsoon flood', text: 'Silt blocks the pipes feeding Old Town and the south tank. Water has to find a way round.', br: [['E8', 'blocked'], ['E6', 'blocked'], ['E15', 'leak']] },
+    burst: { name: 'Main line burst', text: 'Both pipes leaving the reservoir fail at once. The worst day for the city.', br: [['E0', 'leak'], ['E5', 'leak']] },
+    quake: { name: 'Earthquake', text: 'Every pipe into Central Tank cracks. The tank is stranded, but neighbourhoods may still be fed from other sides.', br: [['E11', 'leak'], ['E12', 'leak'], ['E13', 'leak'], ['E14', 'leak'], ['E15', 'leak']] },
+    maint: { name: 'Planned maintenance', text: 'The north branch is shut for repairs. See who loses water and who gets rerouted.', br: [['E1', 'maint'], ['E3', 'maint']] },
+    harbour: { name: 'Harbour crunch', text: 'All three pipes into Harbour are taken out. Can anything reach it?', br: [['E9', 'blocked'], ['E10', 'blocked'], ['E17', 'blocked']] }
+  };
+  function applyScenario(id) {
+    var sc = SCN[id]; if (!sc) return;
+    seed();
+    sc.br.forEach(function (b) { var e = E(b[0]); if (e) e.status = b[1]; });
+    var A = analyse();
+    var names = A.aff.map(function (x) { return N(x).name; });
+    say(sc.name + ': ' + (A.aff.length ? A.aff.length + ' stop(s) cut off, ' : 'nobody cut off, ') + A.rerCount + ' rerouted.');
+    var box = document.getElementById('scn-result');
+    if (box) {
+      box.innerHTML = '<p><b>' + sc.name + '</b></p><p>' + sc.text + '</p>' +
+        '<p style="margin-top:8px"><span class="' + (A.aff.length ? 'badtxt' : 'good') + '">' +
+        (A.aff.length ? 'Cut off: ' + names.join(', ') : 'Everyone still has water') + '</span></p>' +
+        '<p style="margin-top:4px"><span class="alttxt">' + A.rerCount + ' stop' + (A.rerCount === 1 ? '' : 's') + ' supplied by a new route</span></p>' +
+        '<p style="margin-top:8px;font-size:13px">Now tap a stop on the map to see its new route, or fix pipes one by one.</p>';
+    }
+    var btns = document.querySelectorAll('[data-act^="scn:"]');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-act') === 'scn:' + id);
+    render();
+  }
+
   function tools() {
     function b(label, m, t, cls) {
       var on = mode === m && (!t || addType === t);
       return '<button class="' + (on ? 'on ' : '') + (cls || '') + '" data-act="m:' + m + (t ? ':' + t : '') + '">' + label + '</button>';
     }
     $('tools').innerHTML = b('Select', 'select') + b('+ Reservoir', 'add', 'reservoir') + b('+ Plant', 'add', 'treatment') +
-      b('+ Tank', 'add', 'tank') + b('+ Neighbourhood', 'add', 'home') + b('Connect', 'connect') +
+      b('+ Tank', 'add', 'tank') + b('+ Neighbourhood', 'add', 'home') + b('Connect', 'connect') + '<button data-act="critical">Find critical pipe</button>' +
       '<span class="spacer"></span><button class="hot" data-act="chaos">Break a random pipe</button>' +
       '<button data-act="restore">Restore all</button><button data-act="reset">Reset map</button>';
   }
@@ -245,6 +298,8 @@
     else if (p[0] === 'del') removeSel();
     else if (p[0] === 'chaos') breakRandom();
     else if (p[0] === 'restore') restoreAll();
+    else if (p[0] === 'critical') findCritical();
+    else if (p[0] === 'scn') applyScenario(p[1]);
     else if (p[0] === 'reset') { seed(); render(); }
   });
 
