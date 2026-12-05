@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · BlueLine</title>
+<meta name="description" content="Interactive graph simulation of a water distribution network, drawn as a metro map.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d1b2a'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%230077c8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="sign">
+  <div class="brand">
+    <span class="roundel" aria-hidden="true"><i></i></span>
+    <div>
+      <h1>BlueLine</h1>
+      <p>The city's water, mapped like a metro. How the map finds water routes.</p>
+    </div>
+  </div>
+  <div class="right"><nav class="nav" aria-label="Pages"><a href="index.html">Map</a><a href="scenarios.html">Scenarios</a><a href="learn.html" aria-current="page">Learn</a></nav></div>
+</header>
+
+<main class="page">
+  <section class="card">
+    <h2>A city's water is a graph</h2>
+    <p class="lede">Every reservoir, plant, tank and neighbourhood is a <b>vertex</b> (a stop on the map). Every pipe between two of them is an <b>edge</b> (a line segment). That is all a graph is: points and the links between them.</p>
+  </section>
+
+  <section class="card">
+    <h2>Watch water spread, one hop at a time</h2>
+    <p class="lede">The map uses <b>breadth-first search (BFS)</b>. Start at the reservoir, reach every stop one pipe away, then every stop two pipes away, and so on, like a ripple. Press <b>Next hop</b>. Then tap a pipe to break it and press Reset to run it again.</p>
+    <svg id="demo" viewBox="0 0 760 300" role="img" aria-label="BFS demonstration"></svg>
+    <div class="row"><button data-demo="next" class="on">Next hop</button><button data-demo="reset">Reset</button></div>
+    <p id="demo-msg" class="route" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Why a broken pipe is not always a disaster</h2>
+    <p class="lede">When a pipe fails, BlueLine ignores it and runs the search again. If a stop is still reached, water takes a different path: that is the <b>alternative route</b> (gold pulses). If the search never reaches a stop, no path exists and it is <b>cut off</b> (red).</p>
+  </section>
+
+  <section class="card">
+    <h2>The critical pipe</h2>
+    <p class="lede">A pipe whose failure splits the network in two is called a <b>bridge</b>. The <b>Find critical pipe</b> button on the map breaks every working pipe, one at a time, counts who loses water, and shows you the riskiest one. It tells a city where to build a backup pipe first.</p>
+    <div class="row"><a class="cta" href="index.html">Open the map</a><a class="cta alt" href="scenarios.html">Try a disaster</a></div>
+  </section>
+
+  <section class="card">
+    <h2>Why this matters</h2>
+    <p class="lede">Clean water and sanitation is the UN's Sustainable Development Goal 6. Cities lose water to leaks and blockages every day. Seeing a network as a graph makes weak points visible before they fail.</p>
+  </section>
+</main>
+<script src="learn.js"></script>
+</body>
+</html>
